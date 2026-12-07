@@ -1,0 +1,391 @@
+// Modelo de dados do BJJ for fun.
+// Fonte: docs-locais/especificacoes.md (RF-01 a RF-83).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Enums ----------
+
+enum Papel {
+  PROFESSOR
+  ALUNO
+}
+
+enum StatusVinculo {
+  PENDENTE
+  APROVADO
+  RECUSADO
+}
+
+enum Faixa {
+  BRANCA
+  AZUL
+  ROXA
+  MARROM
+  PRETA
+}
+
+enum StatusAula {
+  PLANEJADA
+  REALIZADA
+}
+
+enum TipoBloco {
+  AQUECIMENTO
+  TECNICA
+  DRILL
+  ROLA
+  FECHAMENTO
+}
+
+enum CategoriaTecnica {
+  GUARDA
+  PASSAGEM
+  FINALIZACAO
+  QUEDA
+  DEFESA
+  OUTRA
+}
+
+enum NivelTecnica {
+  BASICO
+  INTERMEDIARIO
+  AVANCADO
+}
+
+enum SituacaoEvolucao {
+  EM_TREINO
+  DOMINADA
+}
+
+enum TipoPergunta {
+  POSICAO_ORIGEM
+  PRE_REQUISITO
+}
+
+enum SituacaoArsenal {
+  QUERO_APRENDER
+  TREINANDO
+  DOMINADA
+}
+
+// ---------- Usuários e acesso ----------
+
+model Usuario {
+  id        String   @id @default(uuid())
+  nome      String
+  email     String   @unique
+  senhaHash String
+  faixa     Faixa    @default(BRANCA)
+  grau      Int      @default(0)
+  ehAdmin   Boolean  @default(false)
+  criadoEm  DateTime @default(now())
+
+  sessoes               Sessao[]
+  vinculos              Vinculo[]
+  matriculas            Matricula[]
+  presencas             Presenca[]
+  turmasResponsavel     Turma[]           @relation("ResponsavelTurma")
+  aulasMinistradas      Aula[]            @relation("ProfessorAula")
+  tecnicasCriadas       Tecnica[]         @relation("CriadorTecnica")
+  evolucoes             EvolucaoTecnica[] @relation("EvolucaoAluno")
+  evolucoesRegistradas  EvolucaoTecnica[] @relation("EvolucaoRegistrador")
+  itensArsenal          ItemArsenal[]
+  respostasRevisao      RespostaRevisao[]
+  confrontosA           Confronto[]       @relation("ConfrontoA")
+  confrontosB           Confronto[]       @relation("ConfrontoB")
+  avisos                Aviso[]
+  graduacoes            Graduacao[]       @relation("GraduacaoAluno")
+  graduacoesRegistradas Graduacao[]       @relation("GraduacaoRegistrador")
+}
+
+model Sessao {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  usuarioId String
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  expiraEm  DateTime
+  criadoEm  DateTime @default(now())
+
+  @@index([usuarioId])
+}
+
+// ---------- Instituições e vínculos ----------
+
+model Instituicao {
+  id       String   @id @default(uuid())
+  nome     String
+  ativa    Boolean  @default(true)
+  criadoEm DateTime @default(now())
+
+  vinculos Vinculo[]
+  turmas   Turma[]
+}
+
+// Liga uma pessoa a uma instituição, com papel e status de aprovação (RF-37, RF-38).
+model Vinculo {
+  id            String        @id @default(uuid())
+  usuarioId     String
+  instituicaoId String
+  papel         Papel
+  status        StatusVinculo @default(PENDENTE)
+  criadoEm      DateTime      @default(now())
+  aceitoEm      DateTime?
+  decididoEm    DateTime?
+
+  usuario     Usuario     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  instituicao Instituicao @relation(fields: [instituicaoId], references: [id], onDelete: Cascade)
+
+  @@unique([usuarioId, instituicaoId, papel])
+  @@index([instituicaoId, status])
+}
+
+// ---------- Turmas e matrículas ----------
+
+model Turma {
+  id            String   @id @default(uuid())
+  instituicaoId String
+  nome          String
+  horarios      String?
+  arquivada     Boolean  @default(false)
+  responsavelId String?
+  criadoEm      DateTime @default(now())
+
+  instituicao Instituicao @relation(fields: [instituicaoId], references: [id], onDelete: Cascade)
+  responsavel Usuario?    @relation("ResponsavelTurma", fields: [responsavelId], references: [id], onDelete: SetNull)
+
+  matriculas Matricula[]
+  aulas      Aula[]
+  avisos     Aviso[]
+}
+
+model Matricula {
+  id        String   @id @default(uuid())
+  turmaId   String
+  usuarioId String
+  ativa     Boolean  @default(true)
+  criadoEm  DateTime @default(now())
+
+  turma   Turma   @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@unique([turmaId, usuarioId])
+}
+
+// ---------- Aulas ----------
+
+// Uma aula pode ser planejada (RF-70) e depois realizada (RF-72).
+model Aula {
+  id          String     @id @default(uuid())
+  turmaId     String
+  professorId String?
+  data        DateTime
+  duracaoMin  Int?
+  status      StatusAula @default(PLANEJADA)
+  observacoes String?
+  criadoEm    DateTime   @default(now())
+
+  turma      Turma         @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  professor  Usuario?      @relation("ProfessorAula", fields: [professorId], references: [id], onDelete: SetNull)
+  blocos     BlocoAula[]
+  tecnicas   AulaTecnica[]
+  presencas  Presenca[]
+  confrontos Confronto[]
+
+  @@index([turmaId, data])
+}
+
+// Blocos ordenados da aula (RF-45, RF-46).
+model BlocoAula {
+  id         String    @id @default(uuid())
+  aulaId     String
+  tipo       TipoBloco
+  ordem      Int
+  descricao  String?
+  duracaoMin Int?
+
+  aula     Aula          @relation(fields: [aulaId], references: [id], onDelete: Cascade)
+  tecnicas AulaTecnica[]
+
+  @@unique([aulaId, ordem])
+}
+
+// Técnicas usadas na aula. Contato com técnica (RF-59) cruza isto com Presenca.
+model AulaTecnica {
+  aulaId    String
+  tecnicaId String
+  blocoId   String?
+
+  aula    Aula       @relation(fields: [aulaId], references: [id], onDelete: Cascade)
+  tecnica Tecnica    @relation(fields: [tecnicaId], references: [id], onDelete: Cascade)
+  bloco   BlocoAula? @relation(fields: [blocoId], references: [id], onDelete: SetNull)
+
+  @@id([aulaId, tecnicaId])
+}
+
+model Presenca {
+  id        String   @id @default(uuid())
+  aulaId    String
+  usuarioId String
+  criadoEm  DateTime @default(now())
+
+  aula    Aula    @relation(fields: [aulaId], references: [id], onDelete: Cascade)
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@unique([aulaId, usuarioId])
+  @@index([usuarioId])
+}
+
+// Confronto entre dois alunos presentes na rola (RF-63 a RF-66).
+model Confronto {
+  id         String   @id @default(uuid())
+  aulaId     String
+  usuarioAId String
+  usuarioBId String
+  resultado  String?
+  duracaoSeg Int?
+  criadoEm   DateTime @default(now())
+
+  aula     Aula    @relation(fields: [aulaId], references: [id], onDelete: Cascade)
+  usuarioA Usuario @relation("ConfrontoA", fields: [usuarioAId], references: [id], onDelete: Cascade)
+  usuarioB Usuario @relation("ConfrontoB", fields: [usuarioBId], references: [id], onDelete: Cascade)
+
+  @@index([aulaId])
+}
+
+// ---------- Catálogo de técnicas ----------
+
+model Tecnica {
+  id             String           @id @default(uuid())
+  nome           String
+  categoria      CategoriaTecnica
+  nivel          NivelTecnica?
+  posicaoOrigem  String?
+  posicaoDestino String?
+  descricao      String?
+  passos         String[]
+  observacoes    String?
+  varianteDeId   String?
+  criadoPorId    String?
+  criadoEm       DateTime         @default(now())
+
+  criadoPor        Usuario?              @relation("CriadorTecnica", fields: [criadoPorId], references: [id], onDelete: SetNull)
+  varianteDe       Tecnica?              @relation("Variacoes", fields: [varianteDeId], references: [id], onDelete: SetNull)
+  variacoes        Tecnica[]             @relation("Variacoes")
+  videos           VideoTecnica[]
+  preRequisitos    TecnicaPreRequisito[] @relation("Dependente")
+  habilitaPara     TecnicaPreRequisito[] @relation("PreRequisito")
+  aulas            AulaTecnica[]
+  evolucoes        EvolucaoTecnica[]
+  itensArsenal     ItemArsenal[]
+  respostasRevisao RespostaRevisao[]
+
+  @@index([nome])
+}
+
+model VideoTecnica {
+  id        String  @id @default(uuid())
+  tecnicaId String
+  url       String
+  titulo    String?
+
+  tecnica Tecnica @relation(fields: [tecnicaId], references: [id], onDelete: Cascade)
+}
+
+// Pré-requisitos entre técnicas (RF-74). Sugestão, não bloqueio.
+model TecnicaPreRequisito {
+  tecnicaId      String
+  preRequisitoId String
+
+  tecnica      Tecnica @relation("Dependente", fields: [tecnicaId], references: [id], onDelete: Cascade)
+  preRequisito Tecnica @relation("PreRequisito", fields: [preRequisitoId], references: [id], onDelete: Cascade)
+
+  @@id([tecnicaId, preRequisitoId])
+}
+
+// ---------- Evolução e arsenal ----------
+
+// Situação da técnica registrada pelo professor (RF-30).
+model EvolucaoTecnica {
+  id              String           @id @default(uuid())
+  usuarioId       String
+  tecnicaId       String
+  situacao        SituacaoEvolucao
+  registradoPorId String?
+  atualizadoEm    DateTime         @updatedAt
+
+  usuario       Usuario  @relation("EvolucaoAluno", fields: [usuarioId], references: [id], onDelete: Cascade)
+  tecnica       Tecnica  @relation(fields: [tecnicaId], references: [id], onDelete: Cascade)
+  registradoPor Usuario? @relation("EvolucaoRegistrador", fields: [registradoPorId], references: [id], onDelete: SetNull)
+
+  @@unique([usuarioId, tecnicaId])
+}
+
+// Meu Arsenal: escolha do próprio aluno (RF-40 a RF-43).
+model ItemArsenal {
+  id           String          @id @default(uuid())
+  usuarioId    String
+  tecnicaId    String
+  situacao     SituacaoArsenal @default(QUERO_APRENDER)
+  notas        String?
+  criadoEm     DateTime        @default(now())
+  atualizadoEm DateTime        @updatedAt
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  tecnica Tecnica @relation(fields: [tecnicaId], references: [id], onDelete: Cascade)
+
+  @@unique([usuarioId, tecnicaId])
+}
+
+// ---------- Avisos e histórico de faixas ----------
+
+model Aviso {
+  id          String    @id @default(uuid())
+  turmaId     String
+  autorId     String?
+  titulo      String
+  texto       String
+  publicadoEm DateTime  @default(now())
+  validoAte   DateTime?
+
+  turma Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  autor Usuario? @relation(fields: [autorId], references: [id], onDelete: SetNull)
+
+  @@index([turmaId, publicadoEm])
+}
+
+// Histórico de faixa e grau (RF-33). A faixa atual fica em Usuario.
+model Graduacao {
+  id              String   @id @default(uuid())
+  usuarioId       String
+  faixa           Faixa
+  grau            Int
+  data            DateTime
+  registradoPorId String?
+
+  usuario       Usuario  @relation("GraduacaoAluno", fields: [usuarioId], references: [id], onDelete: Cascade)
+  registradoPor Usuario? @relation("GraduacaoRegistrador", fields: [registradoPorId], references: [id], onDelete: SetNull)
+
+  @@index([usuarioId, data])
+}
+
+// Resposta do aluno no modo de revisão ativa (RF-81 a RF-83).
+model RespostaRevisao {
+  id        String       @id @default(uuid())
+  usuarioId String
+  tecnicaId String
+  tipo      TipoPergunta
+  correta   Boolean
+  criadoEm  DateTime     @default(now())
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  tecnica Tecnica @relation(fields: [tecnicaId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId, criadoEm])
+}

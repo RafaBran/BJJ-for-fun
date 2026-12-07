@@ -1,0 +1,25 @@
+# Dependências
+node_modules/
+
+# Builds
+dist/
+.expo/
+web-build/
+
+# Ambiente local (segredos)
+.env
+.env.*
+!.env.example
+
+# Código gerado pelo Prisma
+apps/api/src/generated/
+
+# Documentos locais (não versionados)
+docs-locais/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Arquivos temporários (prints, rascunhos). Não versionar.
+temporario/

@@ -1,0 +1,144 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css";
+@import "nativewind/theme";
+
+/* ─── Tema: Material Design 3 (papéis de cor) ──────────────────────
+   Cada fundo tem seu par de texto (ex.: primary / primary-foreground),
+   então o contraste fica garantido nos dois modos.
+   1. :root              — claro (padrão em todas as plataformas)
+   2. @media dark :root  — escuro; o NativeWind mapeia para o sistema
+   3. :root.dark / :root.light — para a versão web. */
+@layer theme {
+  :root {
+    --primary: 59 71 214;
+    --primary-foreground: 255 255 255;
+    --primary-container: 224 225 255;
+    --on-primary-container: 13 20 102;
+    --secondary: 224 225 249;
+    --secondary-foreground: 24 26 44;
+    --background: 251 248 253;
+    --foreground: 27 27 33;
+    --card: 245 242 248;
+    --popover: 239 236 242;
+    --popover-foreground: 27 27 33;
+    --muted: 233 231 237;
+    --muted-foreground: 70 70 79;
+    --accent: 233 231 237;
+    --accent-foreground: 27 27 33;
+    --border: 199 197 208;
+    --input: 118 118 128;
+    --ring: 59 71 214;
+    --destructive: 179 38 30;
+    --destructive-foreground: 255 255 255;
+    --success: 20 108 46;
+    --success-foreground: 255 255 255;
+    --brand: 59 71 214;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --primary: 186 195 255;
+      --primary-foreground: 28 42 134;
+      --primary-container: 42 59 181;
+      --on-primary-container: 224 225 255;
+      --secondary: 52 52 66;
+      --secondary-foreground: 225 226 249;
+      --background: 19 19 26;
+      --foreground: 229 225 233;
+      --card: 31 31 39;
+      --popover: 41 41 51;
+      --popover-foreground: 229 225 233;
+      --muted: 41 41 51;
+      --muted-foreground: 199 197 208;
+      --accent: 52 52 62;
+      --accent-foreground: 229 225 233;
+      --border: 70 70 79;
+      --input: 144 143 154;
+      --ring: 186 195 255;
+      --destructive: 255 180 171;
+      --destructive-foreground: 105 0 5;
+      --success: 127 219 148;
+      --success-foreground: 0 57 26;
+      --brand: 186 195 255;
+    }
+  }
+
+  :root.dark {
+    --primary: 186 195 255;
+    --primary-foreground: 28 42 134;
+    --primary-container: 42 59 181;
+    --on-primary-container: 224 225 255;
+    --secondary: 52 52 66;
+    --secondary-foreground: 225 226 249;
+    --background: 19 19 26;
+    --foreground: 229 225 233;
+    --card: 31 31 39;
+    --popover: 41 41 51;
+    --popover-foreground: 229 225 233;
+    --muted: 41 41 51;
+    --muted-foreground: 199 197 208;
+    --accent: 52 52 62;
+    --accent-foreground: 229 225 233;
+    --border: 70 70 79;
+    --input: 144 143 154;
+    --ring: 186 195 255;
+    --destructive: 255 180 171;
+    --destructive-foreground: 105 0 5;
+    --success: 127 219 148;
+    --success-foreground: 0 57 26;
+    --brand: 186 195 255;
+  }
+
+  :root.light {
+    --primary: 59 71 214;
+    --primary-foreground: 255 255 255;
+    --primary-container: 224 225 255;
+    --on-primary-container: 13 20 102;
+    --secondary: 224 225 249;
+    --secondary-foreground: 24 26 44;
+    --background: 251 248 253;
+    --foreground: 27 27 33;
+    --card: 245 242 248;
+    --popover: 239 236 242;
+    --popover-foreground: 27 27 33;
+    --muted: 233 231 237;
+    --muted-foreground: 70 70 79;
+    --accent: 233 231 237;
+    --accent-foreground: 27 27 33;
+    --border: 199 197 208;
+    --input: 118 118 128;
+    --ring: 59 71 214;
+    --destructive: 179 38 30;
+    --destructive-foreground: 255 255 255;
+    --success: 20 108 46;
+    --success-foreground: 255 255 255;
+    --brand: 59 71 214;
+  }
+}
+
+@theme inline {
+  --color-primary: rgb(var(--primary));
+  --color-primary-foreground: rgb(var(--primary-foreground));
+  --color-primary-container: rgb(var(--primary-container));
+  --color-on-primary-container: rgb(var(--on-primary-container));
+  --color-secondary: rgb(var(--secondary));
+  --color-secondary-foreground: rgb(var(--secondary-foreground));
+  --color-background: rgb(var(--background));
+  --color-foreground: rgb(var(--foreground));
+  --color-card: rgb(var(--card));
+  --color-popover: rgb(var(--popover));
+  --color-popover-foreground: rgb(var(--popover-foreground));
+  --color-muted: rgb(var(--muted));
+  --color-muted-foreground: rgb(var(--muted-foreground));
+  --color-accent: rgb(var(--accent));
+  --color-accent-foreground: rgb(var(--accent-foreground));
+  --color-border: rgb(var(--border));
+  --color-input: rgb(var(--input));
+  --color-ring: rgb(var(--ring));
+  --color-destructive: rgb(var(--destructive));
+  --color-destructive-foreground: rgb(var(--destructive-foreground));
+  --color-success: rgb(var(--success));
+  --color-success-foreground: rgb(var(--success-foreground));
+  --color-brand: rgb(var(--brand));
+}

@@ -1,0 +1,16 @@
+title = "BJJ for fun"
+
+[extend]
+useDefault = true
+
+# Senha embutida em URL de conexão (postgresql://usuario:senha@host), que as regras padrão não pegam.
+[[rules]]
+id = "url-com-senha"
+description = "Senha em URL de conexão"
+regex = '''(?i)(postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis)://[^:\s/]+:([^@\s]+)@'''
+secretGroup = 2
+keywords = ["://"]
+
+[allowlist]
+description = "Valores de exemplo"
+regexes = ['''troque-esta-senha''', '''<senha>''', '''SEU_IP_LOCAL''']
